@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'NEXA-Android-Starter.zip'
+      - 'NEXA-Android-Starter_4.zip'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -38,8 +38,8 @@ jobs:
       - name: Extract NEXA project
         run: |
           set -euxo pipefail
-          test -f NEXA-Android-Starter.zip
-          unzip -o NEXA-Android-Starter.zip -d .
+          test -f NEXA-Android-Starter_4.zip
+          unzip -o NEXA-Android-Starter_4.zip -d .
           test -d NEXA-Android
           rm -rf NEXA-Android/.github
 
