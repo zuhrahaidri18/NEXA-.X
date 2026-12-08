@@ -1,71 +1,62 @@
 name: NEXA Android Build
+on: 
+workflow_dispatch: 
+push: 
+branches: 
+- main paths: 
+- 'NEXA-Android-Starter-4*.zip' - '.github/workflows/android.yml'
+permissions: contents: read
+jobs: build: name: Build NEXA APK runs-on: ubuntu-latest timeout-minutes: 45
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'NEXA-Android-Starter-4*.zip'
-      - '.github/workflows/android.yml'
+  - name: Set up Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-permissions:
-  contents: read
+  - name: Set up Android SDK
+    uses: android-actions/setup-android@v3
+    with:
+      packages: platform-tools
 
-jobs:
-  build:
-    name: Build NEXA APK
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  - name: Install Android SDK packages
+    run: |
+      sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  - name: Set up Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.11.1'
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Extract NEXA source
+    run: |
+      set -euxo pipefail
+      ZIP_FILE="NEXA-Android-Starter-4-1.zip"
+      test -f "$ZIP_FILE"
+      rm -rf NEXA-Android
+      unzip -q "$ZIP_FILE" -d .
+      test -f NEXA-Android/settings.gradle.kts
+      test -f NEXA-Android/app/build.gradle.kts
+      test -f NEXA-Android/app/src/main/AndroidManifest.xml
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+  - name: Build Android APK
+    working-directory: NEXA-Android
+    run: |
+      gradle --no-daemon :app:assembleDebug --stacktrace
 
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+  - name: Verify APK
+    run: |
+      APK="NEXA-Android/app/build/outputs/apk/debug/app-debug.apk"
+      test -s "$APK"
+      ls -lh "$APK"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-
-      - name: Extract NEXA source
-        run: |
-          set -euxo pipefail
-          ZIP_FILE="NEXA-Android-Starter-4-1.zip"
-          test -f "$ZIP_FILE"
-          rm -rf NEXA-Android
-          unzip -q "$ZIP_FILE" -d .
-          test -f NEXA-Android/settings.gradle.kts
-          test -f NEXA-Android/app/build.gradle.kts
-          test -f NEXA-Android/app/src/main/AndroidManifest.xml
-
-      - name: Build Android APK
-        working-directory: NEXA-Android
-        run: |
-          gradle --no-daemon :app:assembleDebug --stacktrace
-
-      - name: Verify APK
-        run: |
-          APK="NEXA-Android/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          ls -lh "$APK"
-
-      - name: Upload NEXA APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NEXA-Android-1.2.0
-          path: NEXA-Android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+  - name: Upload NEXA APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: NEXA-Android-1.2.0
+      path: NEXA-Android/app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
+      retention-days: 14
